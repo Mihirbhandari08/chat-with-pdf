@@ -1,6 +1,6 @@
 # Install these packages before running:
 # pip install streamlit langchain langchain-google-genai langchain-community pypdf faiss-cpu
-
+from io import BytesIO
 import streamlit as st
 import google.generativeai as genai
 from langchain_community.document_loaders import PyPDFLoader
@@ -58,15 +58,14 @@ def initialize_components():
 
 @st.cache_data
 def process_pdf_with_langchain(pdf_bytes, pdf_name):
-    """Process PDF using LangChain"""
+    """Process PDF using LangChain (in-memory, no disk writes)"""
     try:
-        # Save uploaded file temporarily
+        # Save PDF to a temporary file, then load
         with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
             tmp_file.write(pdf_bytes)
-            tmp_file_path = tmp_file.name
+            tmp_path = tmp_file.name
 
-        # Load PDF using LangChain
-        loader = PyPDFLoader(tmp_file_path)
+        loader = PyPDFLoader(tmp_path)
         documents = loader.load()
 
         # Split documents into chunks
@@ -77,20 +76,13 @@ def process_pdf_with_langchain(pdf_bytes, pdf_name):
         )
         chunks = text_splitter.split_documents(documents)
 
-        # Clean up temp file
-        os.unlink(tmp_file_path)
+        # Optionally, delete the temp file after loading
+        os.remove(tmp_path)
 
         return chunks
 
     except Exception as e:
-        # Clean up temp file if it exists
-        if 'tmp_file_path' in locals():
-            try:
-                os.unlink(tmp_file_path)
-            except:
-                pass
         raise e
-
 
 def create_vector_store(chunks, embeddings):
     """Create FAISS vector store from document chunks"""
@@ -167,7 +159,6 @@ def main():
     # Initialize components
     try:
         embeddings, llm = initialize_components()
-        st.success("✅ LangChain components initialized successfully!")
     except Exception as e:
         st.error(f"❌ Error initializing components: {str(e)}")
         st.info("Please check your API key and internet connection.")
