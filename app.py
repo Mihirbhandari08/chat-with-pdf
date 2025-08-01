@@ -11,14 +11,31 @@ from langchain.chains.combine_documents import create_stuff_documents_chain
 from langchain.chains import create_retrieval_chain
 from langchain_core.prompts import ChatPromptTemplate
 import tempfile
+import asyncio
+import sys
 import os
+# ...existing code...
 from dotenv import load_dotenv
+
+if sys.platform.startswith("win"):
+    try:
+        asyncio.get_event_loop()
+    except RuntimeError:
+        asyncio.set_event_loop(asyncio.new_event_loop())
+# ...existing code...
+# Load environment variables from .env file
 load_dotenv()
 
-# Configure Google API
+# Get the API key from environment variables
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
-genai.configure(api_key=GOOGLE_API_KEY)
 
+if not GOOGLE_API_KEY:
+    raise ValueError("GOOGLE_API_KEY not found. Please set it in your environment or .env file.")
+
+# Configure Google API
+os.environ["GOOGLE_API_KEY"] = GOOGLE_API_KEY
+genai.configure(api_key=GOOGLE_API_KEY)
+# ...existing code...
 
 @st.cache_resource
 def initialize_components():
